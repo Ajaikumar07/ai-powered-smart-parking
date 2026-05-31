@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Parking - {{location}}</title>
+    <link rel="shortcut icon" href="{{url_for('static',filename='logo.png')}}" type="image/x-icon">
+    <link rel="stylesheet" type="text/css" href="{{url_for('static',filename='style.css')}}">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        .booking-form {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #555;
+        }
+
+        .vehicle-options {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .vehicle-option {
+            display: none;
+        }
+
+        .vehicle-label {
+            padding: 12px 20px;
+            border: 2px solid #ddd;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .vehicle-option:checked+.vehicle-label {
+            border-color: #c77398;
+            background-color: #f8e8ef;
+        }
+
+        .time-info {
+            background-color: #f0f7ff;
+            padding: 15px;
+            border-radius: 12px;
+            margin: 15px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .time-info i {
+            color: #4a90e2;
+            font-size: 1.2rem;
+        }
+
+        .availability-badge {
+            background-color: #e8f5e9;
+            color: #2e7d32;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .proceed-button {
+            background-color: #c77398;
+            color: white;
+            border: none;
+            padding: 14px 20px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .proceed-button:hover {
+            background-color: #a55c7f;
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<!-- Add this to slots.html -->
+<script>
+    // Add slot selection functionality
+    function toggleProfileMenu() {
+            document.querySelector('.profile-menu').classList.toggle('hidden');
+    }
+    document.addEventListener('DOMContentLoaded', function () {
+        const slots = document.querySelectorAll('.parking-slot');
+
+        slots.forEach(slot => {
+            slot.addEventListener('click', function () {
+                // Remove selected class from all slots
+                slots.forEach(s => s.classList.remove('selected'));
+
+                // Add selected class to clicked slot
+                this.classList.add('selected');
+            });
+        });
+    });
+    document.addEventListener('DOMContentLoaded', function () {
+    const startTimeInput = document.getElementById('start_time');
+    const endTimeInput = document.getElementById('end_time');
+
+    const now = new Date();
+    const maxBookingTime = new Date();
+    maxBookingTime.setHours(21, 0, 0, 0);
+
+    const formatTime = (d) =>
+        `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+    const minStart = new Date(now.getTime() + 60 * 1000);
+    const maxStart = new Date(now.getTime() + 60 * 60 * 1000);
+
+    if (maxStart > maxBookingTime) {
+        maxStart.setTime(maxBookingTime.getTime());
+    }
+
+    if (minStart >= maxBookingTime) {
+        startTimeInput.disabled = true;
+        endTimeInput.disabled = true;
+        for (const btn of document.getElementsByClassName("proceed-button")) {
+            btn.disabled = true;
+        }
+        const msg = document.createElement('p');
+        msg.style.color = 'red';
+        msg.textContent = 'Sorry! Booking not allowed now. Try tomorrow.';
+        startTimeInput.parentNode.appendChild(msg);
+    } else {
+        startTimeInput.min = formatTime(minStart);
+        startTimeInput.max = formatTime(maxStart);
+        startTimeInput.value = formatTime(minStart);
+    }
+    function updateEndTime() {
+        const chosenStart = startTimeInput.value;
+        if (!chosenStart) return;
+
+        const [h, m] = chosenStart.split(':').map(Number);
+        const startDate = new Date();
+        startDate.setHours(h, m, 0, 0);
+
+        const minEnd = new Date(startDate.getTime() + 30 * 60 * 1000);
+        let maxEnd = new Date(startDate.getTime() + 3 * 60 * 60 * 1000);
+
+        if (maxEnd > maxBookingTime) {
+            maxEnd = new Date(maxBookingTime.getTime());
+        }
+
+        if (minEnd >= maxBookingTime) {
+            endTimeInput.disabled = true;
+            const msg = document.createElement('p');
+            msg.style.color = 'red';
+            msg.textContent = 'End time not available. Try earlier.';
+            endTimeInput.parentNode.appendChild(msg);
+        } else {
+            endTimeInput.disabled = false;
+            endTimeInput.min = formatTime(minEnd);
+            endTimeInput.max = formatTime(maxEnd);
+            endTimeInput.value = formatTime(minEnd);
+        }
+    }
+
+    startTimeInput.addEventListener('change', updateEndTime);
+    updateEndTime();
+});
+
+</script>
+
+<body>
+    <a href="/" class="back-button" title="Back to Home">
+        <i class="fas fa-arrow-left"></i>
+    </a>
+    <div class="user-icon" onclick="toggleProfileMenu()">
+        <i class="fas fa-user-circle"></i>
+        <div class="profile-menu hidden">
+            <a href="/"><i class="fas fa-home"></i>Home</a>
+            <a href="/profile"><i class="fas fa-user"></i>My Profile</a>
+            <a href="/viewbookings"><i class="fas fa-calendar-check"></i>My Bookings</a>
+            <a href="/logout"><i class="fas fa-sign-out-alt"></i>Logout</a>
+        </div>
+    </div>
+    <div class="main-content">
+        <div class="header">
+            <h1>Lot - {{ lot }}</h1>
+            <h1>{{ location }}</h1>
+            <div class="time-info">
+                <i class="fas fa-info-circle"></i>
+                <span>Maximum booking duration is 3 hours. You can renew your booking and notification will be sent in
+                    prior of expiration</span>
+            </div>
+        </div>
+
+        <div class="booking-card card">
+            <form class="booking-form" action="/slots" method="GET">
+                <input type="hidden" name="lot" value="{{ lot }}">
+
+                <div class="form-group">
+                    <label class="form-label">Select Your Vehicle Type:</label>
+                    <div class="vehicle-options">
+                        <input type="radio" id="car" name="vehicle" value="Car" class="vehicle-option" checked>
+                        <label for="car" class="vehicle-label">
+                            <i class="fas fa-car"></i> Car
+                        </label>
+
+                        <input type="radio" id="bike" name="vehicle" value="Bike" class="vehicle-option">
+                        <label for="bike" class="vehicle-label">
+                            <i class="fas fa-motorcycle"></i> Bike
+                        </label>
+
+                        <input type="radio" id="truck" name="vehicle" value="Truck" class="vehicle-option">
+                        <label for="truck" class="vehicle-label">
+                            <i class="fas fa-truck"></i> Truck
+                        </label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="start_time" class="form-label">Select Parking Start Time:</label>
+                    <input type="time" id="start_time" name="start_time" class="styled-select" required>
+                    <small style="color: #888;">* Booking must start within 1 hour from current time</small>
+                </div>
+                <div class="form-group">
+                    <label for="end_time" class="form-label">Select Parking End Time:</label>
+                    <input type="time" id="end_time" name="end_time" class="styled-select" required>
+                    <small style="color: #888;">* Booking must end within 3 hours after start time, before 9:00
+                        PM</small>
+                </div>
+                <!--<div class="availability-badge">
+                    <i class="fas fa-parking"></i>
+                    <span>{{ available_slots }} slots available</span>
+                </div>-->
+
+                <button type="submit" class="proceed-button">
+                    <i class="fas fa-arrow-right"></i> Proceed to Slot Selection
+                </button>
+            </form>
+        </div>
+    </div>
+</body>
+
+</html>

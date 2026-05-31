@@ -1,0 +1,40 @@
+LotSchema:
+{
+    lot: {type: String, required: true},
+    slot: {type: String, required: true},    
+    location: {type: String, required: true}
+}
+
+BookingSchema:
+{
+    lot: {type: String, required: true},
+    slot: {type: String, required: true},
+    vehicle: {type: String, required: true},
+    user_id: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    status : {type: String, required: true},
+    start_time: {type: Date, required: true},
+    end_time: {type: Date, required: true},
+    created_at : {type: Date},
+    timestamps: { type: [String] },
+    payment: {
+        order_id: { type: String },
+        payment_id: { type: String },
+        amount: { type: Number },
+        status: { type: String },
+        method: { type: String }
+    }
+}
+
+UserSchema:
+{
+    name: {type: String, required: true,},
+    email: {type: String, required: true, unique: true},
+    number: {type: String, required: true},
+    password: {type: String, required: true},
+    address: {type: String},
+    city : {type: String},
+    country : {type: String},
+    pincode : {type: String},
+    state : {type: String},
+    scanner : {type: Boolean}
+}

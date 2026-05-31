@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Park - Booking Receipt</title>
+    <link rel="shortcut icon" href="{{url_for('static',filename='logo.png')}}" type="image/x-icon">
+    <link rel="stylesheet" type="text/css" href="{{url_for('static',filename='style.css')}}">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        .receipt-container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 30px;
+        }
+
+        .receipt-card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+            padding: 30px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .receipt-header {
+            text-align: center;
+            margin-bottom: 30px;
+            position: relative;
+        }
+
+        .receipt-header h1 {
+            color: #c77398;
+            margin-bottom: 10px;
+        }
+
+        .receipt-ref {
+            font-size: 1.1rem;
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        .receipt-details {
+            margin: 30px 0;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .detail-row:last-child {
+            border-bottom: none;
+        }
+
+        .detail-label {
+            font-weight: 500;
+            color: #555;
+        }
+
+        .detail-value {
+            font-weight: 600;
+        }
+
+        .amount {
+            font-size: 1.5rem;
+            color: #c77398;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .action-button {
+            flex: 1;
+            padding: 14px;
+            border-radius: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            text-decoration: none;
+        }
+
+        .print-button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            width: auto;
+        }
+
+        .print-button:hover {
+            background-color: #2980b9;
+        }
+
+        .home-button {
+            background-color: #f5f5f5;
+            color: #333;
+            border: 1px solid #ddd;
+            width: auto;
+        }
+
+        .home-button:hover {
+            background-color: #e0e0e0;
+        }
+
+        .qr-code {
+            text-align: center;
+            margin: 20px 0;
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 8px;
+        }
+
+        @media print {
+            .action-buttons,.receipt-success,.back-button {
+                display: none;
+            }
+
+            body {
+                background: white;
+                padding: 0;
+            }
+            .receipt-card {
+                border-radius: 0;
+                box-shadow: none;
+                width: 90%;
+            }
+        }
+        @page {
+            size: A4;
+            margin: 0;
+        }
+
+        @media (max-width: 600px) {
+            .action-buttons {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <a href="/" class="back-button" title="Back to Home">
+        <i class="fas fa-home"></i>
+    </a>
+
+    <div class="receipt-container">
+        <div class="receipt-card">
+            <div class="receipt-header">
+                <div class="logo-placeholder">
+                    <img src="/static/logo.png" alt="Smart Park Logo">
+                </div>
+                <h1>Smart Park</h1>
+                <h2>Booking Confirmed</h2>
+                <div class="receipt-ref">Reference ID : {{ booking_ref }}</div>
+            </div>
+
+            <div class="receipt-details">
+                <div class="detail-row">
+                    <span class="detail-label">Location:</span>
+                    <span class="detail-value">{{ location }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Slot Number:</span>
+                    <span class="detail-value">{{ slot }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Vehicle Type:</span>
+                    <span class="detail-value">{{ vehicle }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Booking from:</span>
+                    <span class="detail-value">{{ start_time }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Booking until:</span>
+                    <span class="detail-value">{{ end_time }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Booking Time:</span>
+                    <span class="detail-value">{{ booking_time }}</span>
+                </div>
+            </div>
+
+            <div class="amount">
+                ₹{{ amount }}.00
+            </div>
+
+            <div class="qr-code">
+                <img src="data:image/png;base64,{{qr_code}}" alt="QR Code" style="width:150px;height:150px;">
+                <p style="margin-top: 10px; font-size: 0.9rem; color: #666;">Scan this QR at entry</p>
+            </div>
+
+            <div class="action-buttons">
+                <button class="action-button print-button" onclick="window.print()">
+                    <i class="fas fa-print"></i> Print Receipt
+                </button>
+                <a href="/" class="action-button home-button">
+                    <i class="fas fa-home"></i> Back to Home
+                </a>
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>

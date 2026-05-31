@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register | Smart Park</title>
+  <link rel="shortcut icon" href="{{url_for('static',filename='logo.png')}}" type="image/x-icon">
+  <link rel="stylesheet" type="text/css" href="{{url_for('static',filename='style.css')}}">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+
+<body>
+  <div class="auth-container">
+    <div class="auth-card">
+      <div class="logo-placeholder">
+        <img src="/static/logo.png" alt="Smart Park Logo">
+      </div>
+      <h1><i class="fas fa-user-plus"></i> Register</h1>
+      <form id="registerForm" method="POST" action="/register">
+        <div class="form-group">
+          <label for="name"><i class="fas fa-user"></i> Full Name</label>
+          <input type="text" id="name" name="name" placeholder="Enter your full name" required>
+        </div>
+
+        <div class="form-group">
+          <label for="email"><i class="fas fa-envelope"></i> Email</label>
+          <input type="email" id="email" name="email" placeholder="Enter your email" required>
+        </div>
+
+        <div class="form-group">
+          <label for="phone"><i class="fas fa-phone"></i> Phone</label>
+          <input type="text" id="phone" name="phone" placeholder="9876543210" required>
+        </div>
+
+        <div class="form-group" style="position: relative;">
+          <label for="password"><i class="fas fa-lock"></i> Password</label>
+          <input type="password" id="password" name="password" placeholder="Create a password" required>
+          <i class="fa-solid fa-eye" id="showPassword" style="position:absolute;right:-10px;top:60%;cursor:pointer;color:#555;"></i>
+        </div>
+
+        <button type="submit" class="auth-button">Register</button>
+      </form>
+
+      <p class="auth-footer">
+        Already have an account? <a href="/login">Login</a>
+      </p>
+    </div>
+  </div>
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

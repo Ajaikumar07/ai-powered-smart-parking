@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Bookings</title>
+  <link rel="shortcut icon" href="{{url_for('static',filename='logo.png')}}" type="image/x-icon">
+  <link rel="stylesheet" href="{{url_for('static',filename='style.css')}}">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    .booking-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-top: 20px;
+    }
+
+    .booking-card-custom {
+      background: var(--card-bg);
+      border-radius: var(--border-radius);
+      box-shadow: var(--box-shadow);
+      padding: 20px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .booking-card-custom:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+    }
+
+    .booking-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .booking-title {
+      font-weight: 600;
+      font-size: 1.1rem;
+      color: var(--primary-color);
+    }
+
+    .booking-status {
+      font-size: 0.9rem;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+    .active { background: #e6f6ec; color: green; }
+    .expired { background: #fdeaea; color: red; }
+
+    .booking-details {
+      font-size: 0.9rem;
+      color: #444;
+      margin-bottom: 12px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 16px;
+    }
+
+    .booking-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      color: #666;
+    }
+
+    .booking-action {
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      border: none;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .booking-action:hover {
+      background: var(--primary-color);
+      color: #fff;
+    }
+
+    @media (max-width: 600px) {
+      .booking-details {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a href="/" class="back-button" title="Back to Home">
+    <i class="fas fa-arrow-left"></i>
+  </a>
+  <div class="user-icon" onclick="toggleProfileMenu()">
+    <i class="fas fa-user-circle"></i>
+    <div class="profile-menu hidden">
+      <a href="/"><i class="fas fa-home"></i>Home</a>
+      <a href="/profile"> <i class="fas fa-user"></i> My Profile</a>
+      <a href="/viewbookings"> <i class="fas fa-calendar-check"></i> My Bookings</a>
+      <a href="/logout"> <i class="fas fa-sign-out-alt"></i> Logout</a>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <div class="header">
+      <h1>My Bookings</h1>
+      <p class="tagline">View your current and previous bookings</p>
+    </div>
+
+    <div class="card booking-card">
+      <h2><i class="fas fa-clock"></i> Current Bookings</h2>
+      {% if current_bookings %}
+      <div class="booking-list">
+        {% for b in current_bookings %}
+        <div class="booking-card-custom">
+          <div class="booking-header">
+            <div class="booking-title">Lot {{ b.lot }} - Slot {{ b.slot }}</div>
+            <span class="booking-status active">{% if b.status == "Cancelled" %}Auto Cancelled{% else %}Active{% endif %}</span>
+          </div>
+          <div class="booking-details">
+            <div>
+            <strong>Location:</strong> {{b.location}}<br>
+            <strong>Vehicle:</strong> {{b.vehicle}}<br>
+            <strong>Start:</strong> {{b.start_time.strftime("%b %d, %I:%M %p")}}<br>
+            <strong>End:</strong> {{b.end_time.strftime("%b %d, %I:%M %p")}}</div>
+          </div>
+          <div class="booking-footer">
+            <a href="/receipt?ref={{ b._id }}"><button class="action-button">View Receipt</button></a>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+        <p class="placeholder-text">No active bookings</p>
+      {% endif %}
+    </div>
+    <br>
+    
+    <div class="card booking-card">
+      <h2><i class="fas fa-history"></i> Previous Bookings</h2>
+      {% if previous_bookings %}
+      <div class="booking-list">
+        {% for b in previous_bookings %}
+        <div class="booking-card-custom">
+          <div class="booking-header">
+            <div class="booking-title">Lot {{ b.lot }} - Slot {{ b.slot }}</div>
+            <span class="booking-status expired">{% if b.status == "Occupied" %}Used{% else %}Auto Cancelled{% endif %}</span>
+          </div>
+          <div class="booking-details">
+            <div>
+            <strong>Location:</strong> {{b.location}}<br>  
+            <strong>Vehicle:</strong> {{b.vehicle}}<br>
+            <strong>Start:</strong> {{b.start_time.strftime("%b %d, %I:%M %p")}}<br>
+            <strong>End:</strong> {{b.end_time.strftime("%b %d, %I:%M %p")}}</div>
+          </div>
+          <div class="booking-footer">
+            <a href="/receipt?ref={{ b._id }}"><button class="action-button">View Receipt</button></a>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+        <p class="placeholder-text">No previous bookings</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <script>
+    function toggleProfileMenu() {
+      document.querySelector('.profile-menu').classList.toggle('hidden');
+    }
+  </script>
+</body>
+</html>

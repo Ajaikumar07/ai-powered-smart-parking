@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#c77398">
+    <title>Smart Park - Parking Lot Finder</title>
+    <link rel="shortcut icon" href="{{url_for('static',filename='logo.png')}}" type="image/x-icon">
+    <link rel="stylesheet" type="text/css" href="{{url_for('static',filename='style.css')}}">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="manifest" href="{{ url_for('static',filename='manifest.json') }}">
+    <style>
+        .install-banner {
+            max-width: 300px;
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #c77398;
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 22px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+            z-index: 2000;
+            font-family: 'Poppins', sans-serif;
+            animation: slideDown 1s ease;
+        }
+
+        .install-banner button {
+            background: white;
+            color: #c77398;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: 0.3s ease;
+        }
+
+        .install-banner button:hover {
+            background-color: #f1d7e0;
+        }
+
+        @keyframes slideDown {
+            from {
+                transform: translate(-50%, -20px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translate(-50%, 0);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="user-icon" onclick="toggleProfileMenu()">
+        <i class="fas fa-user-circle"></i>
+        <div class="profile-menu hidden">
+            {% if session.get("scanner") %}
+            <a href="/scan"><i class="fas fa-qrcode"></i>Scan</a>
+            {% else %}
+            <a href="/profile"><i class="fas fa-user"></i>My Profile</a>
+            <a href="/viewbookings"><i class="fas fa-calendar-check"></i>My Bookings</a>
+            {% endif %}
+            <a href="/logout"><i class="fas fa-sign-out-alt"></i>Logout</a>
+        </div>
+    </div>
+
+
+    <div class="header-container">
+        <div class="logo-placeholder">
+            <img src="{{url_for('static',filename='logo.png')}}" alt="Smart Park Logo">
+        </div>
+        <div class="header-text">
+            <h1>Smart Park</h1>
+            <p class="tagline">An Intelligent Parking Management System</p>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <div class="search-card card">
+            <h2><i class="fas fa-search"></i> Find Parking</h2>
+            <div class="control-panel">
+                <label for="lotSelect">Select Place:</label>
+                <select id="lotSelect" class="styled-select">
+                    <option value="1">A2B Restaurant, Chrompet</option>
+                    <option value="2">Pothys, T. Nagar</option>
+                    <option value="3">Jeyachandiran, Tambaram</option>
+                </select>
+                <!-- Change this line in index.html -->
+                <button onclick="checkAvailability()" class="action-button">Check Availability</button>
+            </div>
+        </div>
+
+        <div id="info-container">
+            <p class="placeholder-text">Select a location to view parking availability</p>
+        </div>
+    </div>
+
+    <script>
+        function toggleProfileMenu() {
+            document.querySelector('.profile-menu').classList.toggle('hidden');
+        }
+
+        // Close profile menu when clicking outside
+        document.addEventListener('click', function (event) {
+            if (!event.target.closest('.user-icon')) {
+                document.querySelector('.profile-menu').classList.add('hidden');
+            }
+        });
+        function checkAvailability() {
+            const lot = document.getElementById('lotSelect').value;
+            window.location.href = `/booking?lot=${lot}`;
+        }
+    </script>
+    <script>
+        let deferredPrompt;
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            const banner = document.createElement('div');
+            banner.classList.add('install-banner');
+            banner.innerHTML = `
+        <span><strong>SmartPark</strong><br>Find. Book. Park.</span>
+        <button id="installAppBtn">Install</button>
+        <button id="dismissBtn">Dismiss</button>
+    `;
+            document.body.appendChild(banner);
+            document.getElementById('installAppBtn').addEventListener('click', async () => {
+                banner.remove();
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                deferredPrompt = null;
+            });
+            document.getElementById('dismissBtn').addEventListener('click', () => {
+                banner.remove();
+            });
+        });
+
+        window.addEventListener('appinstalled', () => {
+            const banner = document.querySelector('.install-banner');
+            if (banner) banner.remove();
+        });
+    </script>
+
+</body>
+
+</html>

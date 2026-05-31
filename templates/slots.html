@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Slot Status - {{location}}</title>
+    <link rel="shortcut icon" href="{{url_for('static',filename='logo.png')}}" type="image/x-icon">
+    <link rel="stylesheet" type="text/css" href="{{url_for('static',filename='style.css')}}">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <style>
+        .heatmap-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 15px;
+            margin: 30px 0;
+        }
+
+        .parking-slot {
+            border-radius: 8px;
+            padding: 15px 10px;
+            text-align: center;
+            font-weight: 500;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s ease;
+            position: relative;
+        }
+
+        .parking-slot:hover {
+            transform: translateY(-3px);
+        }
+
+        .slot-available {
+            background-color: #2ecc71;
+            color: white;
+        }
+
+        .slot-occupied {
+            background-color: #e74c3c;
+            color: white;
+        }
+        .slot-booked {
+            background-color: #e74c3c;
+            color: white;
+        }
+        .slot-id {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .slot-status {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin: 20px 0 30px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+
+        .back-button {
+            position: absolute;
+            top: 30px;
+            left: 30px;
+            font-size: 1.5rem;
+            color: #c77398;
+            transition: transform 0.2s ease;
+        }
+
+        .back-button:hover {
+            transform: scale(1.1);
+            color: #a55c7f;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #c77398;
+        }
+
+        @media (max-width: 768px) {
+            .heatmap-container {
+                grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+                gap: 10px;
+            }
+
+            .back-button {
+                top: 20px;
+                left: 20px;
+                font-size: 1.3rem;
+            }
+        }
+
+        .booking-info {
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .booking-summary {
+            flex: 1;
+        }
+
+        .confirm-button {
+            background-color: #2ecc71;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .confirm-button:hover {
+            background-color: #27ae60;
+            transform: translateY(-2px);
+        }
+
+        @media (max-width: 600px) {
+            .booking-info {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .confirm-button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <a href="/" class="back-button" title="Back to Home">
+        <i class="fas fa-home"></i>
+    </a>
+    <div class="user-icon" onclick="toggleProfileMenu()">
+        <i class="fas fa-user-circle"></i>
+        <div class="profile-menu hidden">
+            <a href="/"><i class="fas fa-home"></i>Home</a>
+            <a href="/profile"><i class="fas fa-user"></i>My Profile</a>
+            <a href="/viewbookings"><i class="fas fa-calendar-check"></i>My Bookings</a>
+            <a href="/logout"><i class="fas fa-sign-out-alt"></i>Logout</a>
+        </div>
+    </div>
+    <div class="main-content">
+        <div class="header">
+            <h1>{{location}} - Parking Lot Status</h1>
+            {% if slots and slots|length > 0 %}
+            <p class="slot-count">{{ slots|length }} parking slots</p>
+            {% endif %}
+        </div>
+        <!-- Update in slots.html -->
+        <div class="booking-info card">
+            <div class="booking-summary">
+                <h3><i class="fas fa-receipt"></i> Booking Summary</h3>
+                <p><strong>Vehicle:</strong> {{ vehicle }}</p>
+                <p><strong>Start time:</strong>{{start_time}}</p>
+                <p><strong>End time:</strong> {{ end_time }}</p>
+
+                <p><strong>Location:</strong> {{ location }}</p>
+                <p><strong>Selected Slot:</strong> <span id="selected-slot-display">Auto-selected first available</span>
+                </p>
+            </div>
+            <button class="confirm-button" onclick="confirmBooking()">
+                <i class="fas fa-check-circle"></i> Proceed with booking
+            </button>
+        </div>
+
+        {% if error %}
+        <div class="error-card card">
+            <i class="fas fa-exclamation-circle"></i>
+            <h3>Processing Error</h3>
+            <p>{{ error }}</p>
+            <p>Please try processing the video again.</p>
+        </div>
+        {% else %}
+        {% if slots and slots|length > 0 %}
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color" style="background-color: #2ecc71;"></div>
+                <span>Available</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background-color: #e74c3c;"></div>
+                <span>Booked/Occupied</span>
+            </div>
+        </div>
+
+        <div class="heatmap-container">
+            {% for slot in slots %}
+            <div class="parking-slot slot-{{ slot['Status'].lower() }}">
+                <div class="slot-id">{{ loop.index  }}</div>
+                <div class="slot-status">{{ slot['Status'] }}</div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="error-card card">
+            <i class="fas fa-info-circle"></i>
+            <h3>No Data Available</h3>
+            <p>No slot information could be retrieved for this parking lot.</p>
+        </div>
+        {% endif %}
+        {% endif %}
+    </div>
+    <!-- Update in slots.html -->
+    <script>
+        function toggleProfileMenu() {
+            document.querySelector('.profile-menu').classList.toggle('hidden');
+        }
+        document.addEventListener('DOMContentLoaded', function () {
+            const slots = document.querySelectorAll('.parking-slot');
+            const slotDisplay = document.getElementById('selected-slot-display');
+
+            // Auto-select first available slot
+            const firstAvailable = document.querySelector('.slot-available');
+            if (firstAvailable) {
+                firstAvailable.classList.add('selected');
+                slotDisplay.textContent = firstAvailable.querySelector('.slot-id').textContent;
+            }
+
+            slots.forEach(slot => {
+                slot.addEventListener('click', function () {
+                    // Only allow selection of available slots
+                    if (this.classList.contains('slot-available')) {
+                        // Remove selected class from all slots
+                        slots.forEach(s => s.classList.remove('selected'));
+
+                        // Add selected class to clicked slot
+                        this.classList.add('selected');
+                        slotDisplay.textContent = this.querySelector('.slot-id').textContent;
+                    }
+                });
+            });
+        });
+
+        function showPaymentModal(bookingDetails) {
+            window.currentBookingDetails = bookingDetails;
+            const modalHTML = `
+            <div class="payment-modal" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center; z-index: 1000;">
+                <div style="background: white; border-radius: 16px; padding: 30px; max-width: 500px; width: 90%;">
+                    <h2 style="color: #c77398; margin-top: 0;">Complete Payment</h2>
+                    <p style="margin-bottom: 20px;">Please complete payment to confirm your booking for : <br>{{ location }} - Lot ${bookingDetails.lot}, Slot ${bookingDetails.slot}</p>
+                    
+                    <div style="margin: 20px 0; padding: 15px; background: #f9f9f9; border-radius: 8px;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                            <span>Parking Fee:</span>
+                            <span>₹50.00</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; font-weight: bold;">
+                            <span>Total:</span>
+                            <span>₹50.00</span>
+                        </div>
+                    </div>
+                    
+                    <div style="margin: 20px 0;">
+                        <button onclick="initiateRazorpayPayment()" style="width: 100%; padding: 15px; background: #2ecc71; color: white; border: none; border-radius: 8px; font-weight: 600; font-size: 1rem; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px;">
+                            <i class="fas fa-credit-card"></i>
+                            <span>Pay ₹50.00</span>
+                        </button>
+                    </div>
+                    
+                    <button onclick="closeModal()" style="padding: 10px 15px; background: #f5f5f5; border: 1px solid #ddd; border-radius: 8px; cursor: pointer; width: 100%;">Cancel</button>
+                </div>
+            </div>
+        `;
+
+            // Add modal to body
+            document.body.insertAdjacentHTML('beforeend', modalHTML);
+
+            window.closeModal = function () {
+                const modal = document.querySelector('.payment-modal');
+                if (modal) {
+                    modal.remove();
+                }
+            };
+        }
+
+        async function initiateRazorpayPayment() {
+            try {
+                const bookingDetails = window.currentBookingDetails;
+                if (!bookingDetails) {
+                    alert('Booking details not found. Please try again.');
+                    return;
+                }
+
+                // Show loading state
+                const modal = document.querySelector('.payment-modal div');
+                if (modal) {
+                    modal.innerHTML = `
+                    <div style="text-align: center; padding: 20px;">
+                        <i class="fas fa-spinner fa-spin" style="font-size: 2rem; color: #c77398; margin-bottom: 20px;"></i>
+                        <p>Initializing payment...</p>
+                    </div>
+                `;
+                }
+
+                // Create Razorpay order
+                const orderResponse = await fetch('/create_order', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        amount: 50,
+                        lot: bookingDetails.lot,
+                        slot: bookingDetails.slot,
+                        vehicle: bookingDetails.vehicle,
+                        start_time: bookingDetails.start_time,
+                        end_time: bookingDetails.end_time
+                    })
+                });
+
+                const orderData = await orderResponse.json();
+
+                if (!orderData.success) {
+                    alert('Failed to create payment order: ' + orderData.message);
+                    closeModal();
+                    return;
+                }
+
+                const userResponse = await fetch('/get_user_info');
+                const userData = await userResponse.json();
+                const userEmail = userData.success ? userData.email : '';
+                const userName = userData.success ? userData.name : 'User';
+
+                const options = {
+                    key: orderData.key_id,
+                    amount: orderData.amount,
+                    currency: orderData.currency,
+                    name: 'Smart Park - Booking',
+                    description: `{{location}} - Parking Lot ${bookingDetails.lot}, Slot ${bookingDetails.slot} Booking`,
+                    order_id: orderData.order_id,
+                    image: "https://res.cloudinary.com/di5q8uqqc/image/upload/v1764350104/logo_xajbks.png",
+                    handler: async function (response) {
+                        try {
+                            const verifyResponse = await fetch('/process_payment', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                },
+                                body: JSON.stringify({
+                                    razorpay_order_id: response.razorpay_order_id,
+                                    razorpay_payment_id: response.razorpay_payment_id,
+                                    razorpay_signature: response.razorpay_signature,
+                                    lot: bookingDetails.lot,
+                                    slot: bookingDetails.slot,
+                                    vehicle: bookingDetails.vehicle,
+                                    start_time: bookingDetails.start_time,
+                                    end_time: bookingDetails.end_time
+                                })
+                            });
+
+                            const verifyData = await verifyResponse.json();
+
+                            if (verifyData.success) {
+                                window.location.href = `/receipt?ref=${verifyData.booking_ref}`;
+                            } else {
+                                alert('Payment verification failed: ' + verifyData.message);
+                                closeModal();
+                            }
+                        } catch (error) {
+                            console.error('Error:', error);
+                            alert('Payment verification failed. Please contact support.');
+                            closeModal();
+                        }
+                    },
+                    prefill: {
+                        name: userName,
+                        email: userEmail,
+                    },
+                    theme: {
+                        color: '#c77398'
+                    },
+                    modal: {
+                        ondismiss: function() {
+                            closeModal();
+                        }
+                    }
+                };
+
+                const razorpay = new Razorpay(options);
+                razorpay.open();
+                
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Payment initialization failed. Please try again.');
+                closeModal();
+            }
+        }
+
+        function confirmBooking() {
+            // Try to get selected slot, fallback to first available
+            let selectedSlot = document.querySelector('.parking-slot.selected');
+            if (!selectedSlot) {
+                selectedSlot = document.querySelector('.slot-available');
+                if (!selectedSlot) {
+                    alert('No available slots to book');
+                    return;
+                }
+            }
+
+            const slotId = selectedSlot.querySelector('.slot-id').textContent;
+            const queryParams = new URLSearchParams(window.location.search);
+
+            // Show payment modal
+            showPaymentModal({
+                lot: queryParams.get('lot'),
+                slot: slotId,
+                vehicle: queryParams.get('vehicle'),
+                start_time : queryParams.get("start_time"),
+                end_time: queryParams.get('end_time')
+            });
+        }
+    </script>
+</body>
+
+</html>
